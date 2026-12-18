@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Duel — Card Battler</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Georgia,'Times New Roman',serif;user-select:none}
+body{background:#120a08;overflow:hidden}
+#stage{width:1280px;height:800px;margin:0 auto;position:relative;transform-origin:top center;
+ background:radial-gradient(ellipse 90% 75% at 50% 42%,#2e5d4b 0%,#1d4234 45%,#123026 75%,#0a1f18 100%);
+ box-shadow:inset 0 0 140px #000c,inset 0 0 0 6px #3a2413,inset 0 0 0 9px #c9973f55}
+#stage:before{content:"";position:absolute;inset:14px;border:2px solid #c9973f66;border-radius:18px;pointer-events:none}
+.ember{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffd98a,#ff7b2e 60%,transparent 72%);opacity:.75;animation:rise 5s linear infinite;pointer-events:none}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.85}100%{transform:translateY(-190px) translateX(24px);opacity:0}}
+#topbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:16px;padding:0 22px;
+ background:linear-gradient(#2b1608ee,#1a0d04dd);border-bottom:2px solid #c9973f88;z-index:30}
+#logo{font-size:25px;font-weight:bold;letter-spacing:3px;color:#ffb347;text-shadow:0 0 14px #ff6a00,0 2px 2px #000}
+#logo span{color:#ffe9c4}
+.pill{background:#0009;border:1px solid #c9973f99;color:#ffe9c4;border-radius:20px;padding:4px 14px;font-size:14px;letter-spacing:1px}
+.pill b{color:#ffb347}
+#turnBanner{margin-left:auto;font-size:17px;color:#fff;background:linear-gradient(#b3541e,#7c3410);border:1px solid #ffb347;
+ border-radius:20px;padding:5px 20px;letter-spacing:2px;box-shadow:0 0 16px #ff7b2e88}
+.hero{position:absolute;display:flex;gap:12px;align-items:center;z-index:10}
+.portrait{width:92px;height:92px;border-radius:50%;border:3px solid #c9973f;box-shadow:0 0 0 3px #2b1608,0 6px 18px #000c,0 0 22px #ff7b2e55;overflow:hidden;background:#1a0d04}
+.portrait svg{width:100%;height:100%}
+.hinfo{width:250px}
+.hname{color:#ffe9c4;font-size:19px;font-weight:bold;text-shadow:0 2px 3px #000;letter-spacing:.5px}
+.htitle{color:#e8b96a;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.hpbar{height:20px;background:#000a;border:1px solid #c9973f;border-radius:10px;overflow:hidden;position:relative;margin-top:4px}
+.hpfill{height:100%;background:linear-gradient(90deg,#c62f1d,#ff7b2e,#ffb347);transition:width .5s}
+.hpnum{position:absolute;inset:0;text-align:center;color:#fff;font-size:14px;font-weight:bold;line-height:19px;text-shadow:0 1px 2px #000}
+.pips{display:flex;gap:3px;margin-top:5px;align-items:center}
+.pip{width:15px;height:15px;border-radius:50%;border:1px solid #ffd98a;background:#241206}
+.pip.on{background:radial-gradient(circle at 35% 35%,#fff3c4,#ffb347 55%,#e05e00);box-shadow:0 0 8px #ffb347}
+.pipLbl{color:#ffe9c4;font-size:13px;margin-left:5px;text-shadow:0 1px 2px #000}
+.shieldTag{color:#9fd8ff;font-size:14px;font-weight:bold;text-shadow:0 1px 2px #000}
+.card{width:118px;height:164px;border-radius:10px;position:relative;flex:none;cursor:pointer;
+ border:3px solid #8a8f98;background:linear-gradient(160deg,#3d2c1c,#241708);box-shadow:0 6px 14px #000b;transition:transform .15s}
+.card:hover{transform:translateY(-16px) scale(1.07);z-index:20}
+.card.rare{border-color:#4da3ff;box-shadow:0 6px 14px #000b,0 0 12px #4da3ff77}
+.card.epic{border-color:#c05cff;box-shadow:0 6px 14px #000b,0 0 14px #c05cff88}
+.card.legendary{border-color:#ffb347;box-shadow:0 6px 14px #000b,0 0 18px #ffb347aa}
+.card.unaffordable{filter:grayscale(.75) brightness(.65);cursor:not-allowed}
+.card .art{height:74px;margin:5px;border-radius:6px;overflow:hidden;position:relative}
+.card .art svg{width:100%;height:100%}
+.card .cname{color:#ffe9c4;font-size:13.5px;font-weight:bold;text-align:center;line-height:1.05;padding:0 3px;text-shadow:0 1px 2px #000}
+.card .ctext{color:#e8dcc4;font-size:10.5px;text-align:center;line-height:1.15;padding:2px 5px}
+.card .cost{position:absolute;top:-9px;left:-9px;width:32px;height:32px;border-radius:50%;z-index:2;
+ background:radial-gradient(circle at 35% 30%,#fff3c4,#ffb347 55%,#c24e00);border:2px solid #ffe9c4;color:#3a1c00;
+ font-size:19px;font-weight:bold;text-align:center;line-height:29px;box-shadow:0 2px 6px #000}
+.card .atk,.card .chp{position:absolute;bottom:-8px;width:30px;height:30px;border-radius:50%;z-index:2;color:#fff;
+ font-size:17px;font-weight:bold;text-align:center;line-height:28px;border:2px solid #ffe9c4;box-shadow:0 2px 6px #000}
+.card .atk{left:-8px;background:radial-gradient(circle at 35% 30%,#ffb59d,#d63c14 60%,#7c1d05)}
+.card .chp{right:-8px;background:radial-gradient(circle at 35% 30%,#ffd9d9,#c62f3d 60%,#6e1220)}
+.card .ctype{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:1.5px;
+ color:#1a0d04;background:#c9973f;border-radius:8px;padding:1px 8px;font-weight:bold}
+.card.back{background:repeating-linear-gradient(45deg,#5c1f10 0 8px,#7c2d14 8px 16px);border-color:#c9973f;cursor:default}
+.card.back:hover{transform:none}
+.card.back .sigil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#ffb347;text-shadow:0 0 16px #ff6a00}
+.minion{width:104px;height:132px}
+.minion .art{height:62px}
+.minion.ready{box-shadow:0 6px 14px #000b,0 0 16px #7dff8a99;border-color:#7dff8a}
+.minion.sleep{filter:brightness(.75)}
+.hand{display:flex;gap:8px;position:absolute;z-index:12}
+.board{display:flex;gap:12px;position:absolute;left:50%;transform:translateX(-50%);min-height:140px;align-items:center;z-index:8}
+.slot{width:104px;height:132px;border:2px dashed #ffffff2e;border-radius:10px}
+.pile{position:absolute;width:74px;height:102px;border-radius:8px;border:2px solid #c9973f;text-align:center;z-index:9;
+ background:repeating-linear-gradient(45deg,#5c1f10 0 7px,#7c2d14 7px 14px);box-shadow:3px 3px 0 #0009,6px 6px 0 #0007}
+.pile .n{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);background:#1a0d04;color:#ffe9c4;
+ border:1px solid #c9973f;border-radius:12px;padding:1px 11px;font-size:14px;font-weight:bold}
+.pile .lbl{color:#ffb347;font-size:10px;letter-spacing:1.5px;margin-top:6px;font-weight:bold}
+.pile.discard{background:linear-gradient(160deg,#3d2c1c,#1c1106)}
+#log{position:absolute;right:16px;top:210px;width:196px;height:330px;background:#0d1f17d9;border:1px solid #c9973f77;
+ border-radius:10px;padding:9px 11px;z-index:9;overflow:hidden}
+#log h3{color:#ffb347;font-size:13px;letter-spacing:2px;margin-bottom:6px}
+#log div{color:#e8dcc4;font-size:12.5px;line-height:1.35;margin-bottom:4px}
+#log b{color:#ffd98a}
+#endTurn{position:absolute;right:34px;bottom:118px;z-index:15;font-size:19px;font-weight:bold;letter-spacing:1px;
+ color:#2b1608;background:linear-gradient(#ffd98a,#ffb347 55%,#e07b1e);border:2px solid #ffe9c4;border-radius:26px;
+ padding:13px 30px;cursor:pointer;box-shadow:0 5px 16px #000a,0 0 18px #ffb34766}
+#endTurn:hover{filter:brightness(1.1)} #endTurn:disabled{filter:grayscale(.8);cursor:wait}
+.floater{position:absolute;z-index:40;font-size:34px;font-weight:bold;color:#ffdf6b;text-shadow:0 0 10px #ff6a00,0 2px 3px #000;
+ animation:floatUp 1.6s ease-out forwards;pointer-events:none}
+.floater.static{animation:none;opacity:1}
+.floater.heal{color:#8aff9a;text-shadow:0 0 10px #1d9e4b,0 2px 3px #000}
+.floater.hurt{color:#ff6b5e}
+@keyframes floatUp{0%{opacity:0;transform:translateY(12px) scale(.7)}18%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-64px)}}
+.overlay{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 38%,#3a1c08cc,#120a08e8 75%)}
+.bigTitle{font-size:88px;font-weight:bold;letter-spacing:8px;color:#ffb347;text-shadow:0 0 34px #ff6a00,0 4px 4px #000}
+.bigTitle span{color:#ffe9c4}
+.sub{color:#e8dcc4;font-size:19px;letter-spacing:3px;margin:6px 0 22px;text-transform:uppercase}
+.btn{font-size:21px;font-weight:bold;letter-spacing:2px;color:#2b1608;cursor:pointer;margin:6px;
+ background:linear-gradient(#ffd98a,#ffb347 55%,#e07b1e);border:2px solid #ffe9c4;border-radius:28px;padding:13px 44px;
+ box-shadow:0 6px 18px #000b,0 0 20px #ffb34755}
+.btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:#0008;color:#ffe9c4;border-color:#c9973f;box-shadow:none}
+.diffRow{display:flex;gap:10px;margin:4px 0 14px}
+.diff{padding:9px 26px;border-radius:22px;border:2px solid #c9973f;background:#0009;color:#e8dcc4;font-size:17px;cursor:pointer;letter-spacing:1px}
+.diff.sel{background:linear-gradient(#ffd98a,#e07b1e);color:#2b1608;font-weight:bold}
+.stats{display:flex;gap:34px;margin:18px 0 26px}
+.stat{text-align:center}.stat .v{font-size:42px;font-weight:bold;color:#ffd98a;text-shadow:0 0 14px #ff6a0088}
+.stat .k{color:#e8dcc4;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.howto{color:#d8c9a8;font-size:15.5px;line-height:1.55;text-align:center;max-width:760px;margin-top:16px}
+.howto b{color:#ffd98a}
+.showcase{display:flex;gap:14px;margin:10px 0 6px}
+.showcase .card{transform:rotate(-3deg)} .showcase .card:nth-child(2){transform:translateY(-12px)}
+.showcase .card:nth-child(3){transform:rotate(3deg)}
+</style></head><body>
+<div id="stage"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed')||'7',10)||7;
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// icon paths (24x24) drawn over gradient art
+const ICONS={
+ flame:'M12 2c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-5 0-7z',
+ sword:'M4 20l9-9M14 3l7 7-3 1-5-5zM3 17l4 4-2 1-3-3z',
+ shield:'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z',
+ heart:'M12 21C6 16 3 12.5 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3.5-3 7-9 12z',
+ bolt:'M13 2L4 14h6l-1 8 9-12h-6z',
+ dragon:'M4 20c6-1 4-6 8-8-2-3 1-7 6-8l2 4-4 1c3 2 2 7-2 9-4 3-8 3-10 2z',
+ golem:'M7 21V9l5-6 5 6v12h-4v-6h-2v6z',
+ wolf:'M3 18l4-9 4 3 3-6 4 5 3 7h-6l-2-4-3 4z',
+ phoenix:'M12 22c-5-3-8-8-7-14 2 3 4 4 5 4C9 8 11 4 15 2c-1 4 1 6 4 8-1 6-3 10-7 12z',
+ star:'M12 2l3 7 7 .5-5.5 4.5L18.5 21 12 17l-6.5 4 2-7L2 9.5 9 9z',
+ potion:'M10 2h4v4l4 6a7 7 0 1 1-12 0l4-6z',
+ crown:'M3 18l-1-9 6 4 4-7 4 7 6-4-1 9z',
+ eye:'M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7S5 17 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ meteor:'M14 3a7 7 0 1 1-9 10L2 21l3-1-1-3 8-3a7 7 0 0 0 2-11z',
+ spark:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z'};
+const GRADS=[['#ff9a3d','#8c1d04'],['#ffd98a','#c24e00'],['#7dd8ff','#144a8c'],['#b48cff','#3d1470'],
+ ['#8affc1','#0f6e3d'],['#ff8ab0','#8c1440'],['#ffe27d','#a86e00'],['#9db4ff','#232a7c']];
+function artSVG(icon,gi){const g=GRADS[gi%GRADS.length];
+ return `<svg viewBox="0 0 100 74" preserveAspectRatio="none"><defs><linearGradient id="g${gi}" x1="0" y1="0" x2="1" y2="1">`+
+ `<stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient></defs>`+
+ `<rect width="100" height="74" fill="url(#g${gi})"/><circle cx="78" cy="14" r="20" fill="#ffffff22"/><circle cx="16" cy="62" r="15" fill="#00000030"/>`+
+ `<g transform="translate(26,13) scale(2)"><path d="${ICONS[icon]}" fill="#fff8ec" stroke="#00000055" stroke-width=".6"/></g></svg>`}
+// type: minion(atk/hp) | dmg | heal | shield | special
+const POOL=[
+ {n:'Ember Imp',c:1,t:'minion',a:2,h:1,r:'common',i:'flame',x:'A spark with attitude.'},
+ {n:'Cinder Wolf',c:2,t:'minion',a:3,h:2,r:'common',i:'wolf',x:'It hunts by firelight.'},
+ {n:'Flame Dart',c:1,t:'dmg',v:3,r:'common',i:'bolt',x:'Deal 3 damage.'},
+ {n:'Kindle',c:1,t:'special',v:1,r:'common',i:'spark',x:'Gain 1 energy. Draw a card.'},
+ {n:'Ash Golem',c:3,t:'minion',a:2,h:5,r:'common',i:'golem',x:'Slow, smouldering, stubborn.'},
+ {n:'Ember Shield',c:2,t:'shield',v:5,r:'common',i:'shield',x:'Gain 5 shield.'},
+ {n:'Warmth',c:2,t:'heal',v:5,r:'common',i:'heart',x:'Restore 5 health.'},
+ {n:'Pyre Knight',c:4,t:'minion',a:4,h:4,r:'rare',i:'sword',x:'Sworn to the last flame.'},
+ {n:'Fireball',c:3,t:'dmg',v:5,r:'rare',i:'meteor',x:'Deal 5 damage.'},
+ {n:'Seer of Coals',c:3,t:'special',v:2,r:'rare',i:'eye',x:'Draw 2 cards.'},
+ {n:'Magma Hound',c:4,t:'minion',a:5,h:3,r:'rare',i:'wolf',x:'Its bite leaves glass.'},
+ {n:'Phoenix Reborn',c:5,t:'minion',a:4,h:6,r:'epic',i:'phoenix',x:'Death is a suggestion.'},
+ {n:'Inferno',c:5,t:'dmg',v:8,r:'epic',i:'flame',x:'Deal 8 damage.'},
+ {n:'Elixir of Dawn',c:3,t:'heal',v:9,r:'epic',i:'potion',x:'Restore 9 health.'},
+ {n:'Aegis of Embers',c:4,t:'shield',v:10,r:'epic',i:'shield',x:'Gain 10 shield.'},
+ {n:'Starfall',c:6,t:'dmg',v:11,r:'legendary',i:'star',x:'Deal 11 damage.'},
+ {n:'Ashen Dragon',c:7,t:'minion',a:8,h:8,r:'legendary',i:'dragon',x:'The sky remembers fire.'},
+ {n:'Crown of Cinders',c:5,t:'special',v:3,r:'legendary',i:'crown',x:'Gain 2 energy. Draw 2 cards.'}];
+function buildDeck(){const d=[];POOL.forEach((p,idx)=>{const copies=p.r==='legendary'?1:2;
+ for(let k=0;k<copies;k++)d.push({...p,gi:idx,id:idx+'-'+k})});return shuffle(d)}
+function portraitSVG(witch){
+ const skin=witch?'#e8b48c':'#d99a6c',hair=witch?'#7c1d3d':'#2b1a10',robe=witch?'#5c1030':'#7c3410';
+ return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${witch?'#2a0a1e':'#1e2a3a'}"/>`+
+ `<circle cx="50" cy="40" r="30" fill="#ffb34733"/><path d="M18 100c4-22 16-30 32-30s28 8 32 30z" fill="${robe}"/>`+
+ `<circle cx="50" cy="42" r="17" fill="${skin}"/><path d="M32 42c0-14 8-22 18-22s18 8 18 22c-4-9-10-13-18-13s-14 4-18 13z" fill="${hair}"/>`+
+ (witch?`<path d="M28 30L50 4l22 26-8 3H36z" fill="#3d0a24"/><circle cx="50" cy="30" r="4" fill="#ffb347"/>`
+       :`<path d="M33 30c6-4 28-4 34 0l-2 6H35z" fill="#c9973f"/><circle cx="50" cy="30" r="4" fill="#ff6a00"/>`)+
+ `<circle cx="44" cy="43" r="2.2" fill="#1a0d04"/><circle cx="56" cy="43" r="2.2" fill="#1a0d04"/>`+
+ `<path d="M44 53q6 4 12 0" stroke="#7c3a1e" stroke-width="2" fill="none"/>`+
+ `<g transform="translate(38,66) scale(1)"><path d="${ICONS.flame}" fill="#ffb347"/></g></svg>`}
+let S=null; // game state
+function newGame(diff){
+ const foeHp=diff==='Easy'?24:diff==='Hard'?36:30;
+ S={diff,turn:1,phase:'player',combo:0,played:0,dmgDealt:0,log:[],
+  me:{hp:30,max:30,shield:0,energy:1,maxEnergy:1,deck:buildDeck(),hand:[],board:[],discard:[]},
+  foe:{hp:foeHp,max:foeHp,shield:0,energy:1,maxEnergy:1,deck:buildDeck(),hand:[],board:[],discard:[]}};
+ for(let i=0;i<4;i++){draw(S.me);draw(S.foe)}
+ addLog(`<b>Turn 1</b> — the duel begins. Good luck, Ashwarden!`);
+}
+function draw(p){if(p.deck.length&&p.hand.length<7)p.hand.push(p.deck.pop())}
+function addLog(m){S.log.unshift(m);S.log=S.log.slice(0,9)}
+function cardHTML(c,opts={}){
+ const stats=c.t==='minion'?`<div class="atk">${c.a}</div><div class="chp">${c.h}</div>`:'';
+ const cls=['card',c.r,opts.minion?'minion':'',opts.cls||''].join(' ');
+ return `<div class="${cls}" ${opts.attrs||''}><div class="cost">${c.c}</div>`+
+  `<div class="art">${artSVG(c.i,c.gi)}</div><div class="cname">${c.n}</div>`+
+  `<div class="ctext">${c.x}</div><div class="ctype">${c.t.toUpperCase()}</div>${stats}</div>`}
+function heroHTML(p,witch,name,title){
+ const pct=Math.max(0,Math.round(p.hp/p.max*100));
+ let pips='';for(let i=0;i<Math.min(10,p.maxEnergy);i++)pips+=`<div class="pip ${i<p.energy?'on':''}"></div>`;
+ return `<div class="portrait">${portraitSVG(witch)}</div><div class="hinfo">`+
+  `<div class="hname">${name} ${p.shield?`<span class="shieldTag">🛡 ${p.shield}</span>`:''}</div>`+
+  `<div class="htitle">${title}</div><div class="hpbar"><div class="hpfill" style="width:${pct}%"></div>`+
+  `<div class="hpnum">❤ ${Math.max(0,p.hp)} / ${p.max}</div></div>`+
+  `<div class="pips">${pips}<span class="pipLbl">⚡ ${p.energy}/${p.maxEnergy}</span></div></div>`}
+function pileHTML(p,style,label,cls=''){
+ return `<div class="pile ${cls}" style="${style}"><div class="lbl">${label}</div><div class="n">${p}</div></div>`}
+function boardHTML(list,side){
+ let h='';for(let i=0;i<5;i++){const m=list[i];
+  h+=m?cardHTML(m,{minion:true,cls:m.ready?'ready':'sleep',attrs:`data-board="${side}" data-i="${i}"`})
+      :`<div class="slot"></div>`}
+ return h}
+function embersHTML(){let h='';for(let i=0;i<26;i++){const s=3+rnd()*6;
+ h+=`<div class="ember" style="left:${rnd()*1240+10}px;top:${560+rnd()*210}px;width:${s}px;height:${s}px;animation-delay:${(rnd()*5).toFixed(1)}s"></div>`}return h}
+function render(floaters=''){
+ const me=S.me,foe=S.foe;
+ const foeHand=foe.hand.map((c,i)=>`<div class="card back" style="width:84px;height:117px;transform:rotate(${(i-(foe.hand.length-1)/2)*5}deg)"><div class="sigil">🔥</div></div>`).join('');
+ const myHand=me.hand.map((c,i)=>cardHTML(c,{cls:c.c>me.energy||S.phase!=='player'?'unaffordable':'',
+   attrs:`data-hand="${i}" title="Press ${i+1} or click to play"`})).join('');
+ $('#stage').innerHTML=embersHTML()+
+ `<div id="topbar"><div id="logo">EMBER <span>DUEL</span></div>
+   <div class="pill">Turn <b>${S.turn}</b></div>
+   <div class="pill">🔥 Combo <b>×${S.combo}</b></div>
+   <div class="pill">Difficulty <b>${S.diff}</b></div>
+   <div id="turnBanner">${S.phase==='player'?'YOUR TURN':'PYRA IS THINKING…'}</div></div>
+  <div class="hero" style="top:56px;left:26px">${heroHTML(foe,true,'Pyra, Ember Witch','Keeper of the Last Flame')}</div>
+  <div class="hand" style="top:52px;right:238px">${foeHand}</div>
+  ${pileHTML(foe.deck.length,'top:60px;right:128px','DECK')}
+  ${pileHTML(foe.discard.length,'top:60px;right:34px','DISCARD','discard')}
+  <div class="board" style="top:196px">${boardHTML(foe.board,'foe')}</div>
+  <div class="board" style="top:352px">${boardHTML(me.board,'me')}</div>
+  <div id="log"><h3>⚔ COMBAT LOG</h3>${S.log.map(l=>`<div>${l}</div>`).join('')}</div>
+  <div class="hero" style="bottom:118px;left:26px">${heroHTML(me,false,'You — Ashwarden','Champion of Cinders')}</div>
+  ${pileHTML(me.deck.length,'bottom:196px;right:128px','DECK')}
+  ${pileHTML(me.discard.length,'bottom:196px;right:34px','DISCARD','discard')}
+  <button id="endTurn" ${S.phase!=='player'?'disabled':''}>END TURN ⏭</button>
+  <div class="hand" style="bottom:14px;left:54%;transform:translateX(-50%)">${myHand}</div>
+  ${floaters}`;
+ document.querySelectorAll('[data-hand]').forEach(el=>el.onclick=()=>playCard(+el.dataset.hand));
+ document.querySelectorAll('[data-board="me"]').forEach(el=>el.onclick=()=>minionAttack(+el.dataset.i));
+ const et=$('#endTurn');if(et)et.onclick=endTurn;
+}
+function floater(txt,x,y,cls=''){return `<div class="floater ${cls}" style="left:${x}px;top:${y}px">${txt}</div>`}
+function hurt(p,amount){const blocked=Math.min(p.shield,amount);p.shield-=blocked;p.hp-=(amount-blocked);return amount-blocked}
+function resolveCard(c,me,foe,who){
+ if(c.t==='minion'){if(me.board.length<5){me.board.push({...c,ready:false});
+   addLog(`${who} summons <b>${c.n}</b> (${c.a}/${c.h}).`)}else addLog(`<b>${c.n}</b> fizzles — board is full!`)}
+ else if(c.t==='dmg'){const bonus=who==='You'&&S.combo>=3?2:0;const dealt=hurt(foe,c.v+bonus);
+   if(who==='You')S.dmgDealt+=dealt;
+   addLog(`${who} cast <b>${c.n}</b> for <b>${c.v+bonus}</b> damage${bonus?' (combo +2!)':''}.`)}
+ else if(c.t==='heal'){me.hp=Math.min(me.max,me.hp+c.v);addLog(`${who} cast <b>${c.n}</b>, restoring <b>${c.v}</b> health.`)}
+ else if(c.t==='shield'){me.shield+=c.v;addLog(`${who} cast <b>${c.n}</b>, gaining <b>${c.v}</b> shield.`)}
+ else if(c.t==='special'){if(c.n==='Kindle'){me.energy+=1;draw(me)}
+   else if(c.n==='Seer of Coals'){draw(me);draw(me)}
+   else{me.energy+=2;draw(me);draw(me)}
+   addLog(`${who} played <b>${c.n}</b> — energy surges!`)}}
+function playCard(i){if(S.phase!=='player')return;const c=S.me.hand[i];
+ if(!c||c.c>S.me.energy)return;
+ S.me.energy-=c.c;S.me.hand.splice(i,1);S.combo++;S.played++;
+ resolveCard(c,S.me,S.foe,'You');S.me.discard.push(c);
+ const fl=c.t==='dmg'?floater('-'+c.v,300,80,'hurt'):c.t==='heal'?floater('+'+c.v,300,520,'heal'):'';
+ render(fl);checkEnd()}
+function minionAttack(i){if(S.phase!=='player')return;const m=S.me.board[i];
+ if(!m||!m.ready)return;m.ready=false;
+ if(S.foe.board.length){const t=S.foe.board.reduce((a,b)=>b.a>a.a?b:a);
+   t.h-=m.a;m.h-=t.a;addLog(`<b>${m.n}</b> clashes with <b>${t.n}</b>!`);
+   S.foe.board=S.foe.board.filter(x=>x.h>0);S.me.board=S.me.board.filter(x=>x.h>0)}
+ else{const dealt=hurt(S.foe,m.a);S.dmgDealt+=dealt;
+   addLog(`<b>${m.n}</b> strikes Pyra for <b>${m.a}</b>!`)}
+ render(floater('-'+m.a,300,80,'hurt'));checkEnd()}
+function endTurn(){if(S.phase!=='player')return;S.phase='foe';S.combo=0;render();
+ setTimeout(aiTurn,650)}
+function aiTurn(){const foe=S.foe,me=S.me;
+ foe.maxEnergy=Math.min(10,foe.maxEnergy+(S.turn>1?1:0));foe.energy=foe.maxEnergy;draw(foe);
+ foe.board.forEach(m=>m.ready=true);
+ let guard=0;
+ const step=()=>{if(checkEnd())return;
+  const ready=foe.board.find(m=>m.ready);
+  if(ready){ready.ready=false;
+   if(me.board.length&&rnd()<0.7){const t=me.board.reduce((a,b)=>b.a>a.a?b:a);
+     t.h-=ready.a;ready.h-=t.a;addLog(`<b>${ready.n}</b> clashes with <b>${t.n}</b>!`);
+     me.board=me.board.filter(x=>x.h>0);foe.board=foe.board.filter(x=>x.h>0)}
+   else{hurt(me,ready.a);addLog(`<b>${ready.n}</b> strikes you for <b>${ready.a}</b>!`)}
+   render(floater('-'+ready.a,300,520,'hurt'));setTimeout(step,620);return}
+  const affordable=foe.hand.filter(c=>c.c<=foe.energy&&(c.t!=='minion'||foe.board.length<5))
+    .sort((a,b)=>b.c-a.c);
+  const pick=S.diff==='Easy'&&rnd()<0.35?null:affordable[0];
+  if(pick&&guard++<6){foe.energy-=pick.c;foe.hand.splice(foe.hand.indexOf(pick),1);
+   resolveCard(pick,foe,me,'Pyra');foe.discard.push(pick);render();setTimeout(step,700);return}
+  S.turn++;S.phase='player';S.me.maxEnergy=Math.min(10,S.me.maxEnergy+1);
+  S.me.energy=S.me.maxEnergy;draw(S.me);S.me.board.forEach(m=>m.ready=true);
+  addLog(`<b>Turn ${S.turn}</b> — your move, Ashwarden.`);
+  render();checkEnd()};
+ step()}
+function checkEnd(){if(S.foe.hp<=0){showEnd(true);return true}
+ if(S.me.hp<=0){showEnd(false);return true}return false}
+let chosenDiff='Normal';
+function showTitle(){
+ const showcase=[POOL[16],POOL[11],POOL[15]].map((p,i)=>cardHTML({...p,gi:POOL.indexOf(p)})).join('');
+ $('#stage').innerHTML=embersHTML()+`<div class="overlay">
+  <div class="bigTitle">EMBER <span>DUEL</span></div>
+  <div class="sub">⚔ A card battler against the Ember Witch ⚔</div>
+  <div class="showcase">${showcase}</div>
+  <div class="diffRow">${['Easy','Normal','Hard'].map(d=>
+    `<button class="diff ${d===chosenDiff?'sel':''}" data-diff="${d}">${d==='Easy'?'🌱':d==='Hard'?'💀':'🔥'} ${d}</button>`).join('')}</div>
+  <button class="btn" id="startBtn">▶ &nbsp;START DUEL</button>
+  <div class="howto">Click a card (or press <b>1–5</b>) to play it. Energy grows every turn.
+   Summon minions, then click a glowing minion to attack. Chain <b>3+ cards</b> in a turn for combo bonus damage.
+   Press <b>Space</b> to end your turn. Reduce Pyra to <b>0 HP</b> before she burns you down!</div></div>`;
+ document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{chosenDiff=b.dataset.diff;showTitle()});
+ $('#startBtn').onclick=()=>{newGame(chosenDiff);render()}}
+function showEnd(won){
+ const stats=`<div class="stats">
+  <div class="stat"><div class="v">${S.turn}</div><div class="k">Turns</div></div>
+  <div class="stat"><div class="v">${S.played}</div><div class="k">Cards played</div></div>
+  <div class="stat"><div class="v">${S.dmgDealt}</div><div class="k">Damage dealt</div></div>
+  <div class="stat"><div class="v">${Math.max(0,S.me.hp)}</div><div class="k">Your HP left</div></div></div>`;
+ $('#stage').innerHTML=embersHTML()+`<div class="overlay">
+  <div style="font-size:76px">${won?'🏆':'💀'}</div>
+  <div class="bigTitle" style="font-size:72px">${won?'VICTORY!':'DEFEAT'}</div>
+  <div class="sub">${won?'Pyra\'s flame is extinguished — the cinders are yours':'The Ember Witch claims another Ashwarden'}</div>
+  ${stats}
+  <button class="btn" id="againBtn">↻ &nbsp;DUEL AGAIN</button>
+  <button class="btn ghost" id="menuBtn">Main Menu</button></div>`;
+ $('#againBtn').onclick=()=>{newGame(S.diff);render()};
+ $('#menuBtn').onclick=showTitle}
+function stageBattle(){ // deterministic mid-game tableau for screenshots / demo
+ newGame('Normal');S.turn=6;S.combo=3;S.played=11;S.dmgDealt=17;
+ S.me.hp=21;S.me.shield=4;S.me.maxEnergy=6;S.me.energy=4;
+ S.foe.hp=17;S.foe.shield=3;S.foe.maxEnergy=6;S.foe.energy=2;
+ const pick=(pool,n)=>POOL.find(p=>p.n===n);
+ S.me.hand=['Fireball','Phoenix Reborn','Warmth','Ember Imp','Starfall'].map(n=>({...pick(POOL,n),gi:POOL.indexOf(pick(POOL,n))}));
+ S.foe.hand=POOL.slice(0,5).map(p=>({...p}));
+ S.me.board=[{...pick(POOL,'Pyre Knight'),gi:7,ready:true,h:3},
+             {...pick(POOL,'Cinder Wolf'),gi:1,ready:true},
+             {...pick(POOL,'Ash Golem'),gi:4,ready:false,h:4}];
+ S.foe.board=[{...pick(POOL,'Magma Hound'),gi:10,ready:false,h:2},
+              {...pick(POOL,'Ember Imp'),gi:0,ready:false}];
+ S.me.deck=S.me.deck.slice(0,14);S.foe.deck=S.foe.deck.slice(0,13);
+ S.me.discard=POOL.slice(0,8);S.foe.discard=POOL.slice(2,9);
+ S.log=['<b>Turn 6</b> — combo ×3! Damage spells hit harder.',
+  'You cast <b>Flame Dart</b> for <b>5</b> damage (combo +2!).',
+  '<b>Pyre Knight</b> clashes with <b>Magma Hound</b>!',
+  'Pyra cast <b>Ember Shield</b>, gaining <b>5</b> shield.',
+  '<b>Cinder Wolf</b> strikes Pyra for <b>3</b>!',
+  'Pyra summons <b>Ember Imp</b> (2/1).',
+  'You cast <b>Warmth</b>, restoring <b>5</b> health.'];
+ render(floater('-5',330,74,'hurt static')+floater('+5',330,512,'heal static')+floater('COMBO ×3 🔥',800,300,'static'))}
+document.addEventListener('keydown',e=>{
+ if(!S||S.phase!=='player')return;
+ if(e.code==='Space'){e.preventDefault();endTurn()}
+ const n=parseInt(e.key,10);if(n>=1&&n<=7)playCard(n-1)});
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);
+ $('#stage').style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+const scene=params.get('scene')||params.get('shot')||'title';
+if(scene==='battle'||scene==='play')stageBattle();
+else if(scene==='victory'||scene==='win'){newGame('Normal');S.turn=9;S.played=23;S.dmgDealt=34;S.me.hp=12;S.foe.hp=0;showEnd(true)}
+else if(scene==='defeat'||scene==='lose'||scene==='end'){newGame('Hard');S.turn=11;S.played=19;S.dmgDealt=22;S.me.hp=0;S.foe.hp=8;showEnd(false)}
+else showTitle();
+</script>
+</body></html>

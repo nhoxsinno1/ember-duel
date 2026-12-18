@@ -1,0 +1,6 @@
+[
+  { "name": "1-battle.png", "query": "?scene=battle&seed=7" },
+  { "name": "2-title.png", "query": "?scene=title&seed=7" },
+  { "name": "3-victory.png", "query": "?scene=victory&seed=7" },
+  { "name": "4-defeat.png", "query": "?scene=defeat&seed=7" }
+]
